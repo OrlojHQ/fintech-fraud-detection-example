@@ -1,0 +1,28 @@
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: uc-fraud-geo-ip-lookup
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  type: http
+  endpoint: https://geo-ip.internal/lookup
+  description: >
+    Resolve an IP address to geographic location, ISP, and risk indicators.
+    In production, point this at MaxMind GeoIP, ipinfo.io, or an equivalent provider.
+  input_schema:
+    type: object
+    properties:
+      ip_address:
+        type: string
+        description: IPv4 or IPv6 address from the transaction metadata
+    required:
+      - ip_address
+  capabilities:
+    - geo-ip
+  operation_classes:
+    - read
+  risk_level: low
+  runtime:
+    timeout: 10s
+    isolation_mode: none

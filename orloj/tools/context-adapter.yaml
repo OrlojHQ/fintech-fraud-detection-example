@@ -1,0 +1,9 @@
+apiVersion: orloj.dev/v1
+kind: ContextAdapter
+metadata:
+  name: uc-fraud-pci-sanitizer
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  tool_ref: uc-fraud-pci-sanitizer-tool
+  on_error: reject

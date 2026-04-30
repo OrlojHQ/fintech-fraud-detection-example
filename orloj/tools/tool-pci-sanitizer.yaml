@@ -1,0 +1,24 @@
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: uc-fraud-pci-sanitizer-tool
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  type: wasm
+  description: >
+    PCI-DSS sanitizer that masks card numbers, strips CVV/security codes, and
+    redacts cardholder PII before any agent sees the transaction data. Runs
+    in-process via wazero — raw card data never leaves the host.
+  wasm:
+    module: orloj/tool-pci-sanitizer/pci_sanitizer.wasm
+    entrypoint: run
+    max_memory_bytes: 16777216
+    fuel: 500000
+    enable_wasi: true
+  capabilities:
+    - pci-sanitization
+  risk_level: low
+  runtime:
+    isolation_mode: wasm
+    timeout: 5s

@@ -1,0 +1,12 @@
+apiVersion: orloj.dev/v1
+kind: ModelEndpoint
+metadata:
+  name: uc-fraud-openai
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  provider: openai
+  base_url: https://api.openai.com/v1
+  default_model: gpt-5.4-mini
+  auth:
+    secretRef: uc-fraud-openai-key

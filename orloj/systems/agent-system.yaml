@@ -1,0 +1,73 @@
+apiVersion: orloj.dev/v1
+kind: AgentSystem
+metadata:
+  name: uc-fraud-system
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+    orloj.dev/pattern: hierarchical
+spec:
+  context_adapter: uc-fraud-pci-sanitizer
+  agents:
+    - uc-fraud-triage-agent
+    - uc-fraud-velocity-analyst
+    - uc-fraud-geo-risk-analyst
+    - uc-fraud-pattern-analyst
+    - uc-fraud-verdict-agent
+    - uc-fraud-action-reviewed-agent
+    - uc-fraud-action-auto-agent
+  graph:
+    uc-fraud-triage-agent:
+      edges:
+        # High risk: fan out to all three specialist analysts
+        - to: uc-fraud-velocity-analyst
+          condition:
+            output_json_path: "$.risk_level"
+            equals: "high"
+        - to: uc-fraud-geo-risk-analyst
+          condition:
+            output_json_path: "$.risk_level"
+            equals: "high"
+        - to: uc-fraud-pattern-analyst
+          condition:
+            output_json_path: "$.risk_level"
+            equals: "high"
+        # Low risk: fast-path straight to auto-approve
+        - to: uc-fraud-action-auto-agent
+          condition:
+            output_json_path: "$.risk_level"
+            not_equals: "high"
+    uc-fraud-velocity-analyst:
+      edges:
+        - to: uc-fraud-verdict-agent
+    uc-fraud-geo-risk-analyst:
+      edges:
+        - to: uc-fraud-verdict-agent
+    uc-fraud-pattern-analyst:
+      edges:
+        - to: uc-fraud-verdict-agent
+    uc-fraud-verdict-agent:
+      join:
+        mode: wait_for_all
+      edges:
+        # Flagged transactions: route to the reviewed action path
+        - to: uc-fraud-action-reviewed-agent
+          condition:
+            output_json_path: "$.recommendation"
+            not_equals: "allow"
+        # Analyst-cleared: route to auto-approve
+        - to: uc-fraud-action-auto-agent
+          condition:
+            output_json_path: "$.recommendation"
+            equals: "allow"
+    uc-fraud-action-reviewed-agent:
+      review:
+        checkpoint_id: compliance-review
+        display_name: Fraud Compliance Review
+        reason: >
+          Transaction flagged as block or flag_for_review by the fraud verdict agent.
+          A compliance officer must approve, deny, or request changes before the
+          payment decision is finalized.
+        ttl: 24h
+        allow_request_changes: true
+        max_review_cycles: 2
+    uc-fraud-action-auto-agent: {}

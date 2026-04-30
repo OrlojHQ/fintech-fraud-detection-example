@@ -1,0 +1,9 @@
+apiVersion: orloj.dev/v1
+kind: Memory
+metadata:
+  name: uc-fraud-tx-history
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  type: kv
+  provider: in-memory

@@ -1,0 +1,12 @@
+apiVersion: orloj.dev/v1
+kind: ModelEndpoint
+metadata:
+  name: uc-fraud-anthropic
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  provider: anthropic
+  base_url: https://api.anthropic.com/v1
+  default_model: claude-sonnet-4-5
+  auth:
+    secretRef: uc-fraud-anthropic-key

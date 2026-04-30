@@ -1,0 +1,30 @@
+apiVersion: orloj.dev/v1
+kind: Task
+metadata:
+  name: uc-fraud-sample-task
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  system: uc-fraud-system
+  input:
+    transaction_id: "txn_8f3a2b1c9d4e"
+    card_number: "4532015112830366"
+    cvv: "847"
+    cardholder_name: "Jane Doe"
+    email: "jane.doe@example.com"
+    phone: "+1-555-0142"
+    amount: "4829.00"
+    currency: "USD"
+    merchant_name: "ElectroMart GmbH"
+    merchant_category_code: "5732"
+    merchant_country: "DE"
+    ip_address: "185.220.101.34"
+    timestamp: "2026-04-28T19:23:41Z"
+  retry:
+    max_attempts: 2
+    backoff: 2s
+  message_retry:
+    max_attempts: 3
+    backoff: 500ms
+    max_backoff: 5s
+    jitter: full

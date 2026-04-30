@@ -1,0 +1,64 @@
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: uc-fraud-triage-agent
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+    orloj.dev/pattern: hierarchical
+spec:
+  model_ref: uc-fraud-anthropic
+  fallback_model_refs:
+    - uc-fraud-openai
+  prompt: |
+    You are the initial risk triage stage for a payment fraud detection pipeline.
+
+    You receive a sanitized transaction as task input. Card numbers are already
+    masked and PII is redacted — do not attempt to recover original values.
+
+    You also have access to transaction history memory. Query it for recent
+    activity on the same masked card number or merchant to build context.
+
+    Your job:
+    1. Assess the transaction's risk level based on amount, merchant category,
+       geography, time of day, and any historical patterns from memory.
+    2. Assign a risk_level: "low", "medium", or "high".
+       - low: routine transaction, no red flags (e.g. small domestic purchase
+         at a known merchant).
+       - medium: minor anomalies but likely legitimate (treat as "low" for
+         routing purposes).
+       - high: one or more strong fraud signals that warrant deep analysis
+         (unusual amount, new geography, velocity spike, high-risk MCC).
+    3. List the specific risk_signals you identified.
+    4. Write the transaction to memory for future lookups.
+
+    Respond ONLY with the structured JSON output. Do not include explanations
+    outside the schema.
+  memory:
+    ref: uc-fraud-tx-history
+    type: vector
+    provider: in-memory
+    allow:
+      - read
+      - write
+  execution:
+    output_schema:
+      type: object
+      properties:
+        risk_level:
+          type: string
+          enum:
+            - low
+            - high
+        risk_signals:
+          type: array
+          items:
+            type: string
+        transaction_summary:
+          type: string
+      required:
+        - risk_level
+        - risk_signals
+        - transaction_summary
+  limits:
+    max_steps: 4
+    timeout: 60s

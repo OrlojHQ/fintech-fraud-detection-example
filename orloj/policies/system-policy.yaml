@@ -1,0 +1,16 @@
+apiVersion: orloj.dev/v1
+kind: AgentPolicy
+metadata:
+  name: uc-fraud-system-policy
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  max_tokens_per_run: 200000
+  allowed_models:
+    - claude-sonnet-4-5
+    - gpt-5.4-mini
+  apply_mode: scoped
+  target_systems:
+    - uc-fraud-system
+  max_child_depth: 0
+  max_child_tasks: 0

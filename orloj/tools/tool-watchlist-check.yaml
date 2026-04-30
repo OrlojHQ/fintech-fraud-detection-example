@@ -1,0 +1,36 @@
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: uc-fraud-watchlist-check
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  type: http
+  endpoint: https://watchlist.internal/check
+  description: >
+    Check a card BIN, merchant, or country against sanctions lists, known fraud BINs,
+    and high-risk merchant category codes. In production, point this at a compliance
+    data provider (Dow Jones, Refinitiv, or an internal watchlist service).
+  input_schema:
+    type: object
+    properties:
+      card_bin:
+        type: string
+        description: First 6-8 digits of the card number (BIN/IIN)
+      merchant_category_code:
+        type: string
+        description: ISO 18245 MCC of the merchant
+      country:
+        type: string
+        description: ISO 3166-1 alpha-2 country code of the merchant
+    required:
+      - card_bin
+  capabilities:
+    - watchlist
+    - sanctions
+  operation_classes:
+    - read
+  risk_level: low
+  runtime:
+    timeout: 10s
+    isolation_mode: none

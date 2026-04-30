@@ -1,0 +1,14 @@
+apiVersion: orloj.dev/v1
+kind: AgentPolicy
+metadata:
+  name: uc-fraud-action-budget
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  max_tokens_per_run: 50000
+  apply_mode: scoped
+  target_systems:
+    - uc-fraud-system
+  target_agents:
+    - uc-fraud-action-reviewed-agent
+    - uc-fraud-action-auto-agent
