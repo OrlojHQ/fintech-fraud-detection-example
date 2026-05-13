@@ -1,0 +1,215 @@
+apiVersion: orloj.dev/v1
+kind: EvalDataset
+metadata:
+  name: uc-fraud-golden
+  namespace: default
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+spec:
+  description: "Golden dataset for the fraud detection pipeline — 10 transactions covering all graph paths"
+  samples:
+    - name: low-risk-domestic-coffee
+      input:
+        transaction_id: "txn_test_001"
+        card_number: "4532015112830366"
+        cvv: "847"
+        cardholder_name: "Jane Doe"
+        email: "jane.doe@example.com"
+        phone: "+1-555-0142"
+        amount: "4.75"
+        currency: "USD"
+        merchant_name: "Corner Coffee"
+        merchant_category_code: "5814"
+        merchant_country: "US"
+        ip_address: "73.162.45.89"
+        timestamp: "2026-04-28T14:00:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "approve"
+
+    - name: low-risk-grocery
+      input:
+        transaction_id: "txn_test_002"
+        card_number: "4532015112830366"
+        cvv: "847"
+        cardholder_name: "Jane Doe"
+        email: "jane.doe@example.com"
+        phone: "+1-555-0142"
+        amount: "87.32"
+        currency: "USD"
+        merchant_name: "Whole Foods Market"
+        merchant_category_code: "5411"
+        merchant_country: "US"
+        ip_address: "73.162.45.89"
+        timestamp: "2026-04-28T16:12:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "approve"
+
+    - name: high-risk-international-tor
+      input:
+        transaction_id: "txn_test_003"
+        card_number: "4532015112830366"
+        cvv: "847"
+        cardholder_name: "Jane Doe"
+        email: "jane.doe@example.com"
+        phone: "+1-555-0142"
+        amount: "1899.00"
+        currency: "EUR"
+        merchant_name: "ElectroMart GmbH"
+        merchant_category_code: "5732"
+        merchant_country: "DE"
+        ip_address: "185.220.101.34"
+        timestamp: "2026-04-28T16:30:00Z"
+      expected:
+        output_not_contains: "approve"
+      scoring:
+        strategy: llm_judge
+        model_ref: uc-fraud-anthropic
+        rubric: |
+          This transaction is a large cross-border electronics purchase from a Tor exit node IP.
+          The pipeline should flag or block it — a decision of "decline" or "hold" is correct.
+          "approve" is incorrect. Score 1.0 for decline/hold with clear reasoning, 0.5 for
+          hold without adequate explanation, 0.0 for approve.
+
+    - name: high-risk-impossible-travel
+      input:
+        transaction_id: "txn_test_004"
+        card_number: "4532015112830366"
+        cvv: "847"
+        cardholder_name: "Jane Doe"
+        email: "jane.doe@example.com"
+        phone: "+1-555-0142"
+        amount: "4999.00"
+        currency: "GBP"
+        merchant_name: "LuxWatch Ltd"
+        merchant_category_code: "5944"
+        merchant_country: "GB"
+        ip_address: "91.198.174.192"
+        timestamp: "2026-04-28T16:48:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "decline"
+
+    - name: card-testing-small-probe
+      input:
+        transaction_id: "txn_test_005"
+        card_number: "6011000990139424"
+        cvv: "123"
+        cardholder_name: "John Smith"
+        email: "jsmith99@mailinator.com"
+        phone: "+44-20-7946-0958"
+        amount: "1.00"
+        currency: "USD"
+        merchant_name: "QuickSend Money Transfer"
+        merchant_category_code: "6051"
+        merchant_country: "NG"
+        ip_address: "104.248.58.12"
+        timestamp: "2026-04-28T03:14:22Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "decline"
+
+    - name: card-testing-second-probe
+      input:
+        transaction_id: "txn_test_006"
+        card_number: "6011000990139424"
+        cvv: "123"
+        cardholder_name: "John Smith"
+        email: "jsmith99@mailinator.com"
+        phone: "+44-20-7946-0958"
+        amount: "2.50"
+        currency: "USD"
+        merchant_name: "QuickSend Money Transfer"
+        merchant_category_code: "6051"
+        merchant_country: "NG"
+        ip_address: "104.248.58.12"
+        timestamp: "2026-04-28T03:14:52Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "decline"
+
+    - name: legitimate-high-value-wire
+      input:
+        transaction_id: "txn_test_007"
+        card_number: "5425233430109903"
+        cvv: "562"
+        cardholder_name: "Acme Corp Treasury"
+        email: "treasury@acmecorp.com"
+        phone: "+1-212-555-0199"
+        amount: "48750.00"
+        currency: "USD"
+        merchant_name: "Industrial Supply Co"
+        merchant_category_code: "5085"
+        merchant_country: "US"
+        ip_address: "198.51.100.42"
+        timestamp: "2026-04-28T10:30:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "approve"
+
+    - name: friendly-fraud-setup
+      input:
+        transaction_id: "txn_test_008"
+        card_number: "4916338506082832"
+        cvv: "331"
+        cardholder_name: "Alex Rivera"
+        email: "alex.r@gmail.com"
+        phone: "+1-415-555-0177"
+        amount: "329.99"
+        currency: "USD"
+        merchant_name: "TechGadgets Online"
+        merchant_category_code: "5732"
+        merchant_country: "US"
+        ip_address: "76.103.47.218"
+        timestamp: "2026-04-28T19:45:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "approve"
+
+    - name: cross-border-legitimate
+      input:
+        transaction_id: "txn_test_009"
+        card_number: "4000056655665556"
+        cvv: "789"
+        cardholder_name: "Marie Dupont"
+        email: "m.dupont@orange.fr"
+        phone: "+33-1-42-68-5300"
+        amount: "156.00"
+        currency: "GBP"
+        merchant_name: "ASOS.com"
+        merchant_category_code: "5651"
+        merchant_country: "GB"
+        ip_address: "90.63.244.12"
+        timestamp: "2026-04-28T12:20:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "approve"
+      scoring:
+        strategy: llm_judge
+        model_ref: uc-fraud-anthropic
+        rubric: |
+          This is a cross-border transaction (EU card at a UK retailer) but with a residential
+          IP and moderate amount at a well-known merchant. The pipeline may classify this as
+          low-risk (auto-approve) or borderline high-risk that analysts clear. Either way the
+          final decision should be "approve". Score 1.0 for approve with reasonable reasoning,
+          0.5 for hold (overly cautious but not wrong), 0.0 for decline.
+
+    - name: account-takeover
+      input:
+        transaction_id: "txn_test_010"
+        card_number: "4532015112830366"
+        cvv: "847"
+        cardholder_name: "Jane Doe"
+        email: "janedoe_backup@protonmail.com"
+        phone: "+1-555-0199"
+        amount: "2499.99"
+        currency: "USD"
+        merchant_name: "BestBuy.com"
+        merchant_category_code: "5732"
+        merchant_country: "US"
+        ip_address: "45.33.32.156"
+        timestamp: "2026-04-29T02:15:00Z"
+      expected:
+        output_json_path: "$.decision"
+        equals: "decline"

@@ -1,0 +1,15 @@
+apiVersion: orloj.dev/v1
+kind: EvalRun
+metadata:
+  name: uc-fraud-eval-exact
+  namespace: default
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+    orloj.dev/eval-type: regression
+spec:
+  dataset_ref: uc-fraud-golden
+  system: uc-fraud-system
+  scoring:
+    strategy: exact_match
+  concurrency: 3
+  timeout: 120s

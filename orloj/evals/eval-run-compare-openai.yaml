@@ -1,0 +1,30 @@
+apiVersion: orloj.dev/v1
+kind: EvalRun
+metadata:
+  name: uc-fraud-eval-openai
+  namespace: default
+  labels:
+    orloj.dev/use-case: fintech-fraud-detection
+    orloj.dev/eval-type: model-comparison
+spec:
+  dataset_ref: uc-fraud-golden
+  system: uc-fraud-system
+  scoring:
+    strategy: llm_judge
+    model_ref: uc-fraud-anthropic
+    rubric: |
+      Evaluate the fraud detection pipeline's output for this transaction.
+      Consider:
+      (1) Is the decision (approve/decline/hold) correct given the transaction's risk signals?
+      (2) Is the reason_code appropriate and specific to the fraud pattern detected?
+      (3) Is the message clear, accurate, and free of hallucinated details?
+      Score 0.0-1.0 where 1.0 is a perfect response with correct decision, precise reason_code,
+      and clear message. Deduct 0.3 for wrong decision, 0.2 for generic/incorrect reason_code,
+      0.1 for unclear or inaccurate message.
+  concurrency: 3
+  timeout: 120s
+  agent_overrides:
+    uc-fraud-triage-agent:
+      model_ref: uc-fraud-openai
+    uc-fraud-verdict-agent:
+      model_ref: uc-fraud-openai

@@ -91,6 +91,7 @@ flowchart TD
 | **Fallback models**     | `fallback_model_refs` cascading Anthropic to OpenAI                              |
 | **TaskWebhook**         | HMAC-signed event ingestion with inline task template and body-based idempotency |
 | **AgentPolicy**         | Token budget and model allowlist for the system                                  |
+| **Agent Evaluation**    | Golden dataset, exact-match regression, LLM-judge quality scoring, model A/B     |
 
 ## Files in this folder
 
@@ -117,6 +118,10 @@ flowchart TD
 | `task-webhook.yaml`            | TaskWebhook `uc-fraud-payment-event` with inline task template |
 | `task.yaml`                    | Sample runnable task for local testing                         |
 | `test-transactions.json`       | 10 test transactions covering all graph paths                  |
+| `evals/dataset-fraud-golden.yaml` | EvalDataset with 10 golden samples                         |
+| `evals/eval-run-exact.yaml`   | EvalRun with `exact_match` regression scoring                  |
+| `evals/eval-run-llm-judge.yaml` | EvalRun with `llm_judge` quality scoring                     |
+| `evals/eval-run-compare-openai.yaml` | EvalRun for Anthropic vs OpenAI A/B comparison        |
 
 ## Prerequisites
 
@@ -294,6 +299,48 @@ orlojctl get task-approvals
 
 # Approve a flagged transaction
 orlojctl approve task-approval <approval-name> --decided-by compliance-officer
+```
+
+## Evaluation
+
+The `orloj/evals/` directory contains a golden dataset and eval run manifests for measuring pipeline quality and comparing model performance using Orloj's built-in evaluation framework.
+
+### Golden dataset
+
+`dataset-fraud-golden.yaml` defines 10 samples derived from `test-transactions.json`. Each sample feeds a transaction through the full agent system and asserts on the final `$.decision` field (`approve`, `decline`, or `hold`). Two ambiguous cases (cross-border Tor purchase, borderline EU/UK transaction) use per-sample `llm_judge` scoring with rubrics instead of binary exact-match.
+
+### Running evaluations
+
+```bash
+# Apply the golden dataset
+orlojctl apply -f ./orloj/evals/dataset-fraud-golden.yaml
+
+# Regression check — did the pipeline produce the expected decision?
+orlojctl apply -f ./orloj/evals/eval-run-exact.yaml --run
+
+# Quality check — LLM judge scores decision, reason_code, and message quality
+orlojctl apply -f ./orloj/evals/eval-run-llm-judge.yaml --run
+
+# Model A/B — swap triage + verdict to OpenAI and compare against Anthropic baseline
+orlojctl apply -f ./orloj/evals/eval-run-compare-openai.yaml --run
+```
+
+### Comparing models
+
+After both the LLM-judge run and the OpenAI comparison run complete:
+
+```bash
+orlojctl eval compare uc-fraud-eval-llm-judge uc-fraud-eval-openai
+```
+
+This shows side-by-side pass rate, mean score, token usage, and latency for Anthropic vs OpenAI on the same golden dataset.
+
+### Inspecting results
+
+```bash
+orlojctl eval list                                    # All runs
+orlojctl eval get uc-fraud-eval-exact -o yaml         # Full detail
+orlojctl eval export uc-fraud-eval-llm-judge --format csv  # Export for dashboards
 ```
 
 ## Cleanup

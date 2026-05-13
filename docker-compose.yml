@@ -41,6 +41,7 @@ services:
       - --embedded-worker
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./orloj/tool-pci-sanitizer/pci_sanitizer.wasm:/orloj/tool-pci-sanitizer/pci_sanitizer.wasm:ro
     group_add:
       - "0" # grant access to Docker socket (root-owned inside container)
     ports:
